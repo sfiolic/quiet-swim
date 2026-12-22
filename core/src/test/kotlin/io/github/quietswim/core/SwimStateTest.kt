@@ -83,6 +83,7 @@ class SwimStateTest {
     fun `open water uses measured distance`() {
         val s = SwimState(SwimConfig(SwimMode.OpenWater), start).after(Readings(distanceTotalMeters = 412.4))
         assertEquals(412.4, s.distanceMeters)
+        assertEquals("451 yd", Format.distance(s.distanceMeters, s.config.unit))
     }
 
     @Test

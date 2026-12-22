@@ -47,5 +47,5 @@ data class SwimConfig(
     val pool: PoolLength = PoolLength(25.0, DistanceUnit.Meters),
 ) {
     val unit: DistanceUnit
-        get() = if (mode == SwimMode.Pool) pool.unit else DistanceUnit.Meters
+        get() = if (mode == SwimMode.Pool) pool.unit else DistanceUnit.Yards
 }

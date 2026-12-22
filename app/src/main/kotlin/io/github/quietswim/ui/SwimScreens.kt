@@ -63,6 +63,7 @@ fun ActiveScreen(
 
     val activeMs = swim.activeMsAt(nowMs)
     val unit = swim.config.unit
+    val distance = Format.distanceNumber(swim.distanceMeters, unit)
     val accent = if (ambient) Color.LightGray else MaterialTheme.colorScheme.primary
     val main = if (ambient) Color.LightGray else Color.White
     val weight = if (ambient) FontWeight.Light else FontWeight.SemiBold
@@ -81,9 +82,10 @@ fun ActiveScreen(
         )
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Reading(
-                number = Format.distanceNumber(swim.distanceMeters, unit),
+                number = distance,
                 unit = unit.symbol,
-                size = if (small) 54.sp else 64.sp,
+                // Five digits only fit across the round screen a little smaller.
+                size = (if (small) 54.sp else 64.sp) * (if (distance.length > 4) 0.85f else 1f),
                 weight = weight,
                 color = main,
             )
