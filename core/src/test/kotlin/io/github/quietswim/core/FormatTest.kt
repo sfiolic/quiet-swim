@@ -23,7 +23,8 @@ class FormatTest {
 
     @Test
     fun `pool labels`() {
-        assertEquals("25 m", PoolLength.Default.label)
+        assertEquals("25 yd", PoolLength.Default.label)
+        assertEquals("25 m", PoolLength(25.0, DistanceUnit.Meters).label)
         assertEquals("33.3 m", PoolLength(33.3, DistanceUnit.Meters).label)
     }
 }

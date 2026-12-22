@@ -22,22 +22,30 @@ data class PoolLength(val value: Double, val unit: DistanceUnit) {
         }
 
     companion object {
-        val Default = PoolLength(25.0, DistanceUnit.Meters)
+        val Default = PoolLength(25.0, DistanceUnit.Yards)
 
         val Presets = listOf(
-            PoolLength(20.0, DistanceUnit.Meters),
             Default,
+            PoolLength(50.0, DistanceUnit.Yards),
+            PoolLength(20.0, DistanceUnit.Meters),
+            PoolLength(25.0, DistanceUnit.Meters),
             PoolLength(33.3, DistanceUnit.Meters),
             PoolLength(50.0, DistanceUnit.Meters),
-            PoolLength(25.0, DistanceUnit.Yards),
-            PoolLength(50.0, DistanceUnit.Yards),
         )
     }
 }
 
-/** [pool] is ignored for open water swims. */
+/**
+ * [pool] is ignored for open water swims.
+ *
+ * Its default must stay 25 m, whatever [PoolLength.Default] is: saved swims leave the pool out when
+ * it equals this default, so changing it would change the distance of swims already saved.
+ */
 @Serializable
-data class SwimConfig(val mode: SwimMode, val pool: PoolLength = PoolLength.Default) {
+data class SwimConfig(
+    val mode: SwimMode,
+    val pool: PoolLength = PoolLength(25.0, DistanceUnit.Meters),
+) {
     val unit: DistanceUnit
         get() = if (mode == SwimMode.Pool) pool.unit else DistanceUnit.Meters
 }

@@ -16,8 +16,8 @@ android {
         minSdk = 30
         // From 36, a swipe on the glass is delivered as Back, and water could then pause a swim.
         targetSdk = 35
-        versionCode = 4
-        versionName = "1.3"
+        versionCode = 5
+        versionName = "1.4"
     }
 
     buildTypes {

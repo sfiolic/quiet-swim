@@ -33,7 +33,7 @@ open class ScreenshotTest {
 
     private val start = 1_750_000_000_000L
     private val end = start + 1_905_000
-    private val pool = SwimState(SwimConfig(SwimMode.Pool), start).reduce(
+    private val pool = SwimState(SwimConfig(SwimMode.Pool, PoolLength.Default), start).reduce(
         SwimEvent.Readings(
             lengths = List(42) { LengthSample(1, start + (it + 1) * 45_000L) },
             strokes = 756,
@@ -64,7 +64,7 @@ open class ScreenshotTest {
         ActiveScreen(far, false, 0) { start + 4 * 3_600_000L }
     }
     @Test fun starting() = shoot("just-started", clock = false) {
-        ActiveScreen(SwimState(SwimConfig(SwimMode.Pool), start), false, 0) { start + 4_000 }
+        ActiveScreen(SwimState(SwimConfig(SwimMode.Pool, PoolLength.Default), start), false, 0) { start + 4_000 }
     }
     @Test fun dimmed() = shoot("dimmed", clock = false) { ActiveScreen(pool, true, 0) { end } }
     @Test fun openWater() = shoot("open-water", clock = false) { ActiveScreen(sea, false, 0) { end } }

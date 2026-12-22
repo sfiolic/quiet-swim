@@ -50,6 +50,17 @@ class SwimHistoryTest {
     }
 
     @Test
+    fun `swims saved without a pool length are 25 m, and 25 yd is kept`() {
+        File(dir, "swims.json").writeText(
+            """{"swims":[{"config":{"mode":"Pool"},"startedAtMs":1,"phase":"Ended","countedLengths":4}]}""",
+        )
+        assertEquals(100.0, history.all().single().distanceMeters)
+
+        history.add(SwimState(SwimConfig(SwimMode.Pool, PoolLength.Default), 2))
+        assertEquals(listOf("25 yd", "25 m"), SwimHistory(dir).all().map { it.config.pool.label })
+    }
+
+    @Test
     fun `unreadable file is set aside, not overwritten`() {
         File(dir, "swims.json").writeText("{ nope")
         assertEquals(emptyList(), history.all())
