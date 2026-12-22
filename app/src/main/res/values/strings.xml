@@ -5,10 +5,14 @@
     <string name="start_pool">Pool swim</string>
     <string name="start_open_water">Open water</string>
     <string name="pool_length">Pool length</string>
-    <string name="keep_screen_on">Keep screen on</string>
+    <string name="screen_mode">Screen in a swim</string>
+    <string name="screen_off_until_pressed">Off until pressed</string>
+    <string name="screen_always_on">Always on</string>
+    <string name="screen_watch">Watch decides</string>
     <string name="history">Past swims</string>
     <string name="history_empty">No swims yet</string>
     <string name="controls_hint">Lower button: press to pause or resume, hold to finish</string>
+    <string name="dark_hint">When the screen is off, the first press just turns it on</string>
 
     <string name="starting">Starting…</string>
     <string name="bpm">bpm</string>

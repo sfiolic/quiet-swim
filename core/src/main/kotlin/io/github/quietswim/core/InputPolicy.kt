@@ -8,7 +8,7 @@ package io.github.quietswim.core
  * is paused or finished.
  */
 object InputPolicy {
-    enum class Action { None, Pause, Resume, Finish, Unlock }
+    enum class Action { None, ShowScreen, Pause, Resume, Finish, Unlock }
 
     const val HOLD_MS = 1_500L
 
@@ -24,7 +24,9 @@ object InputPolicy {
         null -> false
     }
 
-    fun onPress(phase: Phase?, msSinceLastAction: Long): Action = when {
+    /** On a [dark] screen the first press only shows the swim, so checking it never pauses it. */
+    fun onPress(phase: Phase?, msSinceLastAction: Long, dark: Boolean = false): Action = when {
+        dark -> Action.ShowScreen
         msSinceLastAction < DEBOUNCE_MS -> Action.None
         phase == Phase.Active -> Action.Pause
         phase == Phase.Paused -> Action.Resume

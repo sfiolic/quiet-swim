@@ -5,6 +5,7 @@ import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.WindowManager
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -169,6 +170,7 @@ class SwimControlsTest {
 
     @Test
     fun `screen stays on until the swim ends, or ten minutes into a pause`() {
+        app.settings.setScreenMode(ScreenMode.AlwaysOn)
         fun keptOn() = activity.window.attributes.flags and WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON != 0
         assertFalse(keptOn())
         show(swimming)
@@ -181,5 +183,62 @@ class SwimControlsTest {
         assertTrue(keptOn())
         show(ended)
         assertFalse(keptOn())
+    }
+
+    private fun isDark() = activity.window.attributes.screenBrightness in 0f..0.05f
+
+    private fun assertShowing(text: String, showing: Boolean) =
+        assertEquals(if (showing) 1 else 0, compose.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().size)
+
+    @Test
+    fun `screen goes black after ten seconds, and the first press only shows it`() {
+        show(swimming)
+        assertShowing("bpm", true)
+        advance(11_000)
+        assertTrue(isDark())
+        assertShowing("bpm", false)
+
+        touchEverywhere()
+        assertTrue(isDark())
+
+        press()
+        assertFalse(isDark())
+        assertShowing("bpm", true)
+        assertNull(nextCommand())
+
+        press()
+        assertEquals(SwimService.ACTION_PAUSE, nextCommand())
+    }
+
+    @Test
+    fun `hold finishes from a black screen too`() {
+        show(swimming)
+        advance(11_000)
+        hold()
+        assertEquals(SwimService.ACTION_END, nextCommand())
+        show(ended)
+        assertFalse(isDark())
+    }
+
+    @Test
+    fun `a pause stays readable for two minutes`() {
+        show(swimming)
+        advance(11_000)
+        show(paused)
+        assertFalse(isDark())
+        advance(110_000)
+        assertFalse(isDark())
+        advance(15_000)
+        assertTrue(isDark())
+    }
+
+    @Test
+    fun `other screen modes never go black`() {
+        for (mode in listOf(ScreenMode.AlwaysOn, ScreenMode.Watch)) {
+            app.settings.setScreenMode(mode)
+            show(swimming)
+            advance(60_000)
+            assertFalse(isDark())
+        }
     }
 }

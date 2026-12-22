@@ -31,6 +31,16 @@ While you swim, the screen shows only time, total distance and heart rate. The r
 
 It records time, lengths, distance, pace, heart rate, strokes, calories and the time for each length. Open water swims use GPS instead of counting lengths. If the watch doesn't count pool lengths, the app works them out from the distance. Swims are stored only on the watch.
 
+### Screen and battery
+
+**Screen in a swim** on the home screen has three settings:
+
+- **Off until pressed** (default): goes black after 10 seconds. Press the lower button to see your swim, then press again to pause. Holding still finishes. A pause stays visible for 2 minutes.
+- **Always on:** easiest to read, uses the most battery.
+- **Watch decides:** dims or turns off by the watch's own settings. The first press may only wake it.
+
+"Off" here means every pixel is black at the lowest brightness. The display isn't fully powered down, because then the watch could take the next button press just to wake up.
+
 ## Put it on your watch
 
 1. Install [Android Studio](https://developer.android.com/studio) and open this folder in it.
@@ -52,7 +62,6 @@ To build a file you can install without Android Studio, run `./gradlew :app:asse
 
 - An app can only ignore touches on its own screen. If a swipe opens one of the watch's own panels, the swim keeps recording, and pressing Home and reopening Quiet Swim brings it back.
 - Swims don't appear in Samsung Health.
-- Keeping the screen on uses more battery. You can turn that off on the home screen, and the watch will dim as usual.
 
 ## Development
 

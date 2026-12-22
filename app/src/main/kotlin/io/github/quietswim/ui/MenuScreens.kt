@@ -20,9 +20,9 @@ import androidx.wear.compose.material3.FilledTonalButton
 import androidx.wear.compose.material3.ListHeader
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.ScreenScaffold
-import androidx.wear.compose.material3.SwitchButton
 import androidx.wear.compose.material3.Text
 import io.github.quietswim.R
+import io.github.quietswim.ScreenMode
 import io.github.quietswim.SwimSession.ProblemKind
 import io.github.quietswim.core.Format
 import io.github.quietswim.core.PoolLength
@@ -57,11 +57,11 @@ internal fun Note(text: String) = Text(
 @Composable
 fun HomeScreen(
     pool: PoolLength,
-    keepScreenOn: Boolean,
+    screenMode: ScreenMode,
     onStartPool: () -> Unit,
     onStartOpenWater: () -> Unit,
     onPickPool: () -> Unit,
-    onKeepScreenOn: (Boolean) -> Unit,
+    onScreenMode: () -> Unit,
     onHistory: () -> Unit,
 ) = ListScreen {
     item { ListHeader { Text(stringResource(R.string.app_name)) } }
@@ -82,6 +82,7 @@ fun HomeScreen(
     }
     // Said here, on dry land, so that nothing has to be said during the swim.
     item { Note(stringResource(R.string.controls_hint)) }
+    if (screenMode == ScreenMode.OffUntilPressed) item { Note(stringResource(R.string.dark_hint)) }
     item {
         FilledTonalButton(
             onClick = onPickPool,
@@ -91,10 +92,20 @@ fun HomeScreen(
         )
     }
     item {
-        SwitchButton(
-            checked = keepScreenOn,
-            onCheckedChange = onKeepScreenOn,
-            label = { Text(stringResource(R.string.keep_screen_on)) },
+        FilledTonalButton(
+            onClick = onScreenMode,
+            label = { Text(stringResource(R.string.screen_mode)) },
+            secondaryLabel = {
+                Text(
+                    stringResource(
+                        when (screenMode) {
+                            ScreenMode.OffUntilPressed -> R.string.screen_off_until_pressed
+                            ScreenMode.AlwaysOn -> R.string.screen_always_on
+                            ScreenMode.Watch -> R.string.screen_watch
+                        },
+                    ),
+                )
+            },
             modifier = Modifier.fillMaxWidth(),
         )
     }

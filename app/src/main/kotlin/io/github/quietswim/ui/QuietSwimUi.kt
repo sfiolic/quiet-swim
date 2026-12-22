@@ -1,8 +1,12 @@
 package io.github.quietswim.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.wear.compose.material3.AppScaffold
@@ -54,6 +58,7 @@ fun QuietSwimUi(
     app: QuietSwimApp,
     ambient: Boolean,
     ambientTick: Int,
+    dark: Boolean,
     onStart: (SwimConfig) -> Unit,
 ) = QuietSwimTheme {
     val session = app.session
@@ -70,6 +75,8 @@ fun QuietSwimUi(
     BackHandler(enabled = current?.phase == Phase.Ended) { session.swim.value = null }
     AppScaffold(timeText = { if (!swimming) TimeText() }) {
         when {
+            swimming && dark -> Box(Modifier.fillMaxSize().background(Color.Black))
+
             current?.phase == Phase.Active || (current?.phase == Phase.Paused && locked) ->
                 ActiveScreen(current, ambient, ambientTick)
 
@@ -110,17 +117,17 @@ fun QuietSwimUi(
 private fun Menus(app: QuietSwimApp, onStart: (SwimConfig) -> Unit) {
     val nav = rememberSwipeDismissableNavController()
     val pool by app.settings.pool.collectAsStateWithLifecycle()
-    val keepScreenOn by app.settings.keepScreenOn.collectAsStateWithLifecycle()
+    val screenMode by app.settings.screenMode.collectAsStateWithLifecycle()
 
     SwipeDismissableNavHost(nav, startDestination = "home") {
         composable("home") {
             HomeScreen(
                 pool = pool,
-                keepScreenOn = keepScreenOn,
+                screenMode = screenMode,
                 onStartPool = { onStart(SwimConfig(SwimMode.Pool, pool)) },
                 onStartOpenWater = { onStart(SwimConfig(SwimMode.OpenWater)) },
                 onPickPool = { nav.navigate("pool") },
-                onKeepScreenOn = app.settings::setKeepScreenOn,
+                onScreenMode = { app.settings.setScreenMode(screenMode.next) },
                 onHistory = { nav.navigate("history") },
             )
         }

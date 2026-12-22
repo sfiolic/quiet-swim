@@ -32,9 +32,11 @@ import io.github.quietswim.core.SwimConfig
 import io.github.quietswim.core.SwimMode
 import io.github.quietswim.ui.QuietSwimUi
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -44,6 +46,8 @@ class MainActivity : ComponentActivity() {
 
     private val ambient = mutableStateOf(false)
     private val ambientTick = mutableIntStateOf(0)
+    private val dark = mutableStateOf(false)
+    private val shown = MutableStateFlow(0)
 
     private var lastActionMs = 0L
     private var lowerButtonDown = false
@@ -79,16 +83,9 @@ class MainActivity : ComponentActivity() {
         }
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
-                combine(app.session.swim, app.settings.keepScreenOn) { swim, keepOn ->
-                    swim?.phase?.takeIf { keepOn && it != Phase.Ended }
-                }.distinctUntilChanged().collectLatest { phase ->
-                    // Also while paused: on a dark screen the button's first press might only wake it.
-                    keepScreenOn(phase != null)
-                    if (phase == Phase.Paused) {
-                        delay(PAUSED_SCREEN_ON_MS)
-                        keepScreenOn(false)
-                    }
-                }
+                val phase = app.session.swim.map { it?.phase }.distinctUntilChanged()
+                combine(phase, app.settings.screenMode, shown) { phase, mode, _ -> phase to mode }
+                    .collectLatest { (phase, mode) -> runScreen(phase, mode) }
             }
         }
         setContent {
@@ -96,9 +93,46 @@ class MainActivity : ComponentActivity() {
                 app = app,
                 ambient = ambient.value,
                 ambientTick = ambientTick.intValue,
+                dark = dark.value,
                 onStart = ::requestStart,
             )
         }
+    }
+
+    /** Runs from the start of each phase, and again each time the screen is shown. */
+    private suspend fun runScreen(phase: Phase?, mode: ScreenMode) {
+        val swimming = phase == Phase.Active || phase == Phase.Paused
+        setDark(false)
+        keepScreenOn(swimming && mode != ScreenMode.Watch)
+        if (!swimming || mode == ScreenMode.Watch) return
+
+        var elapsed = 0L
+        if (mode == ScreenMode.OffUntilPressed) {
+            // Longer while paused, to leave time for reading it at the wall.
+            val lit = if (phase == Phase.Paused) PAUSED_LIT_MS else LIT_MS
+            delay(lit)
+            setDark(true)
+            elapsed = lit
+        }
+        if (phase == Phase.Paused) {
+            delay(PAUSED_SCREEN_ON_MS - elapsed)
+            keepScreenOn(false)
+        }
+    }
+
+    /**
+     * Black pixels give off no light, so this looks and costs nearly the same as a screen that is off.
+     * It isn't really off, because then the watch could take the next button press just to wake up.
+     */
+    private fun setDark(on: Boolean) {
+        dark.value = on
+        window.attributes = window.attributes.apply {
+            screenBrightness = if (on) 0.01f else WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
+        }
+    }
+
+    private fun showScreen() {
+        shown.value++
     }
 
     private fun keepScreenOn(on: Boolean) {
@@ -131,6 +165,12 @@ class MainActivity : ComponentActivity() {
         // A gesture that began while touch was off stays dropped until the finger lifts.
         if (event.actionMasked == MotionEvent.ACTION_DOWN) droppingGesture = !enabled
         if (droppingGesture || !enabled) return true
+        if (dark.value) {
+            // Touch only works here in an unlocked pause. The first one just shows what is there.
+            droppingGesture = true
+            showScreen()
+            return true
+        }
         return super.dispatchTouchEvent(event)
     }
 
@@ -157,7 +197,7 @@ class MainActivity : ComponentActivity() {
                 val pressed = lowerButtonDown && !holdHandled && !event.isCanceled
                 releaseLowerButton()
                 if (pressed) {
-                    perform(InputPolicy.onPress(phase, SystemClock.elapsedRealtime() - lastActionMs))
+                    perform(InputPolicy.onPress(phase, SystemClock.elapsedRealtime() - lastActionMs, dark.value))
                 }
             }
         }
@@ -177,6 +217,8 @@ class MainActivity : ComponentActivity() {
     private fun perform(action: Action) {
         when (action) {
             Action.None -> return
+            // Not counted as an action, so a quick second press still pauses.
+            Action.ShowScreen -> return showScreen()
             Action.Pause -> SwimService.send(this, SwimService.ACTION_PAUSE)
             Action.Resume -> SwimService.send(this, SwimService.ACTION_RESUME)
             Action.Finish -> SwimService.send(this, SwimService.ACTION_END)
@@ -208,6 +250,9 @@ class MainActivity : ComponentActivity() {
     }
 
     private companion object {
+        const val LIT_MS = 10_000L
+        const val PAUSED_LIT_MS = 2 * 60_000L
+
         /** A swim left paused should not hold the screen on until the battery is empty. */
         const val PAUSED_SCREEN_ON_MS = 10 * 60_000L
     }

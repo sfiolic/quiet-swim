@@ -24,6 +24,12 @@ class InputPolicyTest {
     }
 
     @Test
+    fun `press on a dark screen only shows it`() {
+        assertEquals(Action.ShowScreen, InputPolicy.onPress(Phase.Active, 5_000, dark = true))
+        assertEquals(Action.ShowScreen, InputPolicy.onPress(Phase.Paused, 5_000, dark = true))
+    }
+
+    @Test
     fun `a bounced press is ignored`() {
         assertEquals(Action.None, InputPolicy.onPress(Phase.Paused, 80))
     }

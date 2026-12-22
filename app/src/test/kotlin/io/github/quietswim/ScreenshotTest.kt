@@ -57,7 +57,7 @@ open class ScreenshotTest {
         compose.onRoot().captureRoboImage("screenshots/$name-$size.png")
     }
 
-    @Test fun home() = shoot("home") { HomeScreen(PoolLength.Default, true, {}, {}, {}, {}, {}) }
+    @Test fun home() = shoot("home") { HomeScreen(PoolLength.Default, ScreenMode.OffUntilPressed, {}, {}, {}, {}, {}) }
     @Test fun pool() = shoot("pool", clock = false) { ActiveScreen(pool, false, 0) { end } }
     @Test fun longest() = shoot("longest", clock = false) {
         val far = sea.reduce(SwimEvent.Readings(distanceTotalMeters = 12_480.0, heartRates = listOf(188)))
