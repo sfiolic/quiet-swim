@@ -18,13 +18,32 @@ import io.github.quietswim.core.Phase
 import io.github.quietswim.core.SwimConfig
 import io.github.quietswim.core.SwimMode
 
+/** Yellow on black. The greys are kept neutral, because the default ones are tinted purple. */
 private val colors = ColorScheme(
-    primary = Color(0xFF7FE3F2),
-    primaryDim = Color(0xFF5CC4D4),
-    primaryContainer = Color(0xFF06424D),
-    onPrimary = Color(0xFF00363F),
-    onPrimaryContainer = Color(0xFFC9F5FC),
+    primary = Color(0xFFFFD600),
+    primaryDim = Color(0xFFE0BC00),
+    primaryContainer = Color(0xFF4A3E00),
+    onPrimary = Color.Black,
+    onPrimaryContainer = Color(0xFFFFE97A),
+    secondary = Color(0xFFFFE97A),
+    secondaryDim = Color(0xFFD9C250),
+    secondaryContainer = Color(0xFF332B00),
+    onSecondary = Color.Black,
+    onSecondaryContainer = Color(0xFFFFE97A),
+    tertiary = Color(0xFFFFD600),
+    tertiaryDim = Color(0xFFE0BC00),
+    tertiaryContainer = Color(0xFF4A3E00),
+    onTertiary = Color.Black,
+    onTertiaryContainer = Color(0xFFFFE97A),
+    surfaceContainerLow = Color(0xFF1A1A1A),
+    surfaceContainer = Color(0xFF262626),
+    surfaceContainerHigh = Color(0xFF363636),
+    onSurface = Color.White,
+    onSurfaceVariant = Color(0xFFC8C8C8),
+    outline = Color(0xFF8C8C8C),
+    outlineVariant = Color(0xFF4A4A4A),
     background = Color.Black,
+    onBackground = Color.White,
 )
 
 @Composable
