@@ -21,7 +21,7 @@ While you swim, the app ignores the touchscreen completely. Water can't press an
 
 It buzzes when you start, pause, resume and finish.
 
-It records time, lengths, distance, pace, heart rate, strokes, calories and the time for each length. Open water swims use GPS instead of counting lengths. Swims are stored only on the watch.
+It records time, lengths, distance, pace, heart rate, strokes, calories and the time for each length. Open water swims use GPS instead of counting lengths. If the watch doesn't count pool lengths, the app works them out from the distance. Swims are stored only on the watch.
 
 ## Put it on your watch
 
@@ -30,6 +30,8 @@ It records time, lengths, distance, pace, heart rate, strokes, calories and the 
 3. In **Settings > Developer options**, turn on **ADB debugging** and **Wireless debugging**. The watch and computer need to be on the same Wi-Fi.
 4. In Android Studio, open **Device Manager > Pair Devices Using Wi-Fi** and pair with the code shown under **Wireless debugging > Pair new device** on the watch.
 5. Pick the watch in the device list and press **Run**.
+
+To build a file you can install without Android Studio, run `./gradlew :app:assembleRelease`, then `adb install -r app/build/outputs/apk/release/app-release.apk` with the watch connected.
 
 ## Before your first swim
 

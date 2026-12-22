@@ -65,6 +65,14 @@ class SwimStateTest {
     }
 
     @Test
+    fun `lengths come from distance when the watch does not count them`() {
+        val s = pool.after(Readings(distanceTotalMeters = 74.9))
+        assertEquals(3, s.lengths)
+        assertEquals(2, pool.after(Readings(distanceTotalMeters = 73.0)).lengths)
+        assertEquals(1, s.after(Readings(lengths = listOf(LengthSample(1, start + 30_000)))).lengths)
+    }
+
+    @Test
     fun `yard pool distance`() {
         val yards = SwimState(SwimConfig(SwimMode.Pool, PoolLength(25.0, DistanceUnit.Yards)), start)
         val s = yards.after(Readings(lengths = listOf(LengthSample(4, start + 90_000))))

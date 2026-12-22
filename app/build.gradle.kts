@@ -20,6 +20,13 @@ android {
         versionName = "1.0"
     }
 
+    buildTypes {
+        release {
+            // For installing on your own watch. Runs faster than debug, and needs no signing key set up.
+            signingConfig = signingConfigs["debug"]
+        }
+    }
+
     buildFeatures { compose = true }
 
     compileOptions {

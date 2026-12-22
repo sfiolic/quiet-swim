@@ -17,7 +17,8 @@ data class SwimState(
     val phase: Phase = Phase.Active,
     val phaseSinceMs: Long = startedAtMs,
     val checkpoint: ActiveCheckpoint = ActiveCheckpoint(startedAtMs, 0),
-    val lengths: Int = 0,
+    /** Lengths the watch counted. Show [lengths] instead. */
+    val countedLengths: Int = 0,
     val reportedDistanceMeters: Double = 0.0,
     val strokes: Int = 0,
     val calories: Double = 0.0,
@@ -28,9 +29,18 @@ data class SwimState(
     /** Active milliseconds spent on each pool length. */
     val splitsMs: List<Long> = emptyList(),
 ) {
+    /** Falls back to distance, since a watch can report distance without counting lengths. */
+    val lengths: Int
+        get() = when {
+            config.mode != SwimMode.Pool -> 0
+            countedLengths > 0 -> countedLengths
+            // The small allowance keeps rounding from hiding a length that is already done.
+            else -> (reportedDistanceMeters / config.pool.meters + 0.02).toInt()
+        }
+
     /** In a pool, counted lengths are exact; the sensor's own distance is only a fallback. */
     val distanceMeters: Double
-        get() = if (config.mode == SwimMode.Pool && lengths > 0) lengths * config.pool.meters
+        get() = if (config.mode == SwimMode.Pool && countedLengths > 0) countedLengths * config.pool.meters
         else reportedDistanceMeters
 
     val heartRateAverage: Int?
@@ -88,7 +98,7 @@ private fun SwimState.withReadings(event: SwimEvent.Readings): SwimState {
         val splits = List(sample.count) { i ->
             if (i == sample.count - 1) spent - each * (sample.count - 1) else each
         }
-        next = next.copy(lengths = next.lengths + sample.count, splitsMs = next.splitsMs + splits)
+        next = next.copy(countedLengths = next.countedLengths + sample.count, splitsMs = next.splitsMs + splits)
     }
 
     val rates = event.heartRates.filter { it > 0 }
