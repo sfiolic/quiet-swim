@@ -11,6 +11,8 @@ class SwimSession {
     data class Problem(val kind: ProblemKind, val config: SwimConfig)
 
     val swim = MutableStateFlow<SwimState?>(null)
+    /** Touch is off. Set when a swim starts or resumes. */
+    val locked = MutableStateFlow(false)
     val starting = MutableStateFlow(false)
     val problem = MutableStateFlow<Problem?>(null)
     val endedElsewhere = MutableStateFlow(false)

@@ -3,21 +3,43 @@ package io.github.quietswim.core
 /**
  * What the watch's inputs do during a swim.
  *
- * Water on the glass looks like taps, so touch is dropped silently while swimming. The physical
- * Back button is the only control: it pauses, and pausing is what brings touch back.
+ * Water on the glass looks like taps, so starting or resuming locks touch, and locked touch is
+ * dropped silently. The lower button controls the swim. Touch can only be unlocked once the swim
+ * is paused or finished.
  */
 object InputPolicy {
-    enum class BackAction { Pause, Resume, Ignore, System }
+    enum class Action { None, Pause, Resume, Finish, Unlock }
+
+    const val HOLD_MS = 1_500L
 
     /** One press can bounce, and pausing then instantly resuming would look like nothing happened. */
     const val DEBOUNCE_MS = 600L
 
-    fun touchEnabled(phase: Phase?): Boolean = phase != Phase.Active
+    fun touchEnabled(phase: Phase?, locked: Boolean): Boolean = phase == null || !locked
 
-    fun onBack(phase: Phase?, msSinceLastPress: Long): BackAction = when {
-        phase == null || phase == Phase.Ended -> BackAction.System
-        msSinceLastPress < DEBOUNCE_MS -> BackAction.Ignore
-        phase == Phase.Active -> BackAction.Pause
-        else -> BackAction.Resume
+    /** Whether the lower button is ours. Otherwise it is the ordinary Back button. */
+    fun ownsLowerButton(phase: Phase?, locked: Boolean): Boolean = when (phase) {
+        Phase.Active, Phase.Paused -> true
+        Phase.Ended -> locked
+        null -> false
     }
+
+    fun onPress(phase: Phase?, msSinceLastAction: Long): Action = when {
+        msSinceLastAction < DEBOUNCE_MS -> Action.None
+        phase == Phase.Active -> Action.Pause
+        phase == Phase.Paused -> Action.Resume
+        else -> Action.None
+    }
+
+    fun onHold(phase: Phase?, locked: Boolean): Action = when (phase) {
+        Phase.Active, Phase.Paused -> Action.Finish
+        Phase.Ended -> if (locked) Action.Unlock else Action.None
+        null -> Action.None
+    }
+
+    /**
+     * The system keeps the top button for itself, but using it takes the app off the screen. Doing
+     * that after pausing or finishing unlocks touch; in the middle of a swim it changes nothing.
+     */
+    fun unlocksOnLeaving(phase: Phase?): Boolean = phase == Phase.Paused || phase == Phase.Ended
 }

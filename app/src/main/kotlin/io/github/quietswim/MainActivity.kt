@@ -9,7 +9,9 @@ import android.annotation.SuppressLint
 import android.content.pm.PackageManager.PERMISSION_GRANTED
 import android.os.Build
 import android.os.Bundle
+import android.os.PowerManager
 import android.os.SystemClock
+import android.view.HapticFeedbackConstants
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.WindowManager
@@ -24,22 +26,28 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.wear.ambient.AmbientLifecycleObserver
 import io.github.quietswim.core.InputPolicy
-import io.github.quietswim.core.InputPolicy.BackAction
+import io.github.quietswim.core.InputPolicy.Action
 import io.github.quietswim.core.Phase
 import io.github.quietswim.core.SwimConfig
 import io.github.quietswim.core.SwimMode
 import io.github.quietswim.ui.QuietSwimUi
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     private val app get() = application as QuietSwimApp
     private val phase get() = app.session.swim.value?.phase
+    private val locked get() = app.session.locked.value
 
     private val ambient = mutableStateOf(false)
     private val ambientTick = mutableIntStateOf(0)
 
-    private var lastBackMs = 0L
+    private var lastActionMs = 0L
+    private var lowerButtonDown = false
+    private var holdHandled = false
     private var droppingGesture = false
     private var pendingStart: SwimConfig? = null
 
@@ -72,8 +80,15 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 combine(app.session.swim, app.settings.keepScreenOn) { swim, keepOn ->
-                    keepOn && swim?.phase == Phase.Active
-                }.collect(::keepScreenOn)
+                    swim?.phase?.takeIf { keepOn && it != Phase.Ended }
+                }.distinctUntilChanged().collectLatest { phase ->
+                    // Also while paused: on a dark screen the button's first press might only wake it.
+                    keepScreenOn(phase != null)
+                    if (phase == Phase.Paused) {
+                        delay(PAUSED_SCREEN_ON_MS)
+                        keepScreenOn(false)
+                    }
+                }
             }
         }
         setContent {
@@ -110,9 +125,9 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    // While swimming, touches end here: no reaction and no message, however wet the screen is.
+    // While locked, touches end here: no reaction and no message, however wet the screen is.
     override fun dispatchTouchEvent(event: MotionEvent): Boolean {
-        val enabled = InputPolicy.touchEnabled(phase)
+        val enabled = InputPolicy.touchEnabled(phase, locked)
         // A gesture that began while touch was off stays dropped until the finger lifts.
         if (event.actionMasked == MotionEvent.ACTION_DOWN) droppingGesture = !enabled
         if (droppingGesture || !enabled) return true
@@ -121,24 +136,79 @@ class MainActivity : ComponentActivity() {
 
     // The bezel is touch-sensitive on some watches, so its scrolling is dropped as well.
     override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean =
-        if (InputPolicy.touchEnabled(phase)) super.dispatchGenericMotionEvent(event) else true
+        if (InputPolicy.touchEnabled(phase, locked)) super.dispatchGenericMotionEvent(event) else true
 
     @SuppressLint("RestrictedApi") // A framework method; lint mistakes it for an androidx one.
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
-        val isControl = event.keyCode == KeyEvent.KEYCODE_BACK || event.keyCode == KeyEvent.KEYCODE_STEM_1
-        if (!isControl) return super.dispatchKeyEvent(event)
+        val isLower = event.keyCode == KeyEvent.KEYCODE_BACK || event.keyCode == KeyEvent.KEYCODE_STEM_1
+        if (!isLower) return super.dispatchKeyEvent(event)
 
-        val now = SystemClock.elapsedRealtime()
-        val action = InputPolicy.onBack(phase, now - lastBackMs)
-        if (action == BackAction.System) return super.dispatchKeyEvent(event)
-        if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
-            when (action) {
-                BackAction.Pause -> SwimService.send(this, SwimService.ACTION_PAUSE)
-                BackAction.Resume -> SwimService.send(this, SwimService.ACTION_RESUME)
-                else -> Unit
+        // A press that began as ours stays ours, even if holding it just unlocked the watch.
+        if (!lowerButtonDown && !InputPolicy.ownsLowerButton(phase, locked)) {
+            return super.dispatchKeyEvent(event)
+        }
+        when (event.action) {
+            KeyEvent.ACTION_DOWN -> if (event.repeatCount == 0) {
+                lowerButtonDown = true
+                holdHandled = false
+                window.decorView.postDelayed(onHeld, InputPolicy.HOLD_MS)
             }
-            if (action != BackAction.Ignore) lastBackMs = now
+            KeyEvent.ACTION_UP -> {
+                val pressed = lowerButtonDown && !holdHandled && !event.isCanceled
+                releaseLowerButton()
+                if (pressed) {
+                    perform(InputPolicy.onPress(phase, SystemClock.elapsedRealtime() - lastActionMs))
+                }
+            }
         }
         return true
+    }
+
+    private val onHeld = Runnable {
+        holdHandled = true
+        perform(InputPolicy.onHold(phase, locked))
+    }
+
+    private fun releaseLowerButton() {
+        lowerButtonDown = false
+        window.decorView.removeCallbacks(onHeld)
+    }
+
+    private fun perform(action: Action) {
+        when (action) {
+            Action.None -> return
+            Action.Pause -> SwimService.send(this, SwimService.ACTION_PAUSE)
+            Action.Resume -> SwimService.send(this, SwimService.ACTION_RESUME)
+            Action.Finish -> SwimService.send(this, SwimService.ACTION_END)
+            Action.Unlock -> {
+                app.session.locked.value = false
+                window.decorView.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+            }
+        }
+        lastActionMs = SystemClock.elapsedRealtime()
+    }
+
+    /** Pressing the top button goes to the watch face, which arrives here. */
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        unlockIfStopped()
+    }
+
+    /** Holding the top button opens the assistant or power menu, which takes focus from the app. */
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) return
+        releaseLowerButton()
+        // The screen dimming or turning off also takes focus, but nobody asked to unlock then.
+        if (getSystemService(PowerManager::class.java).isInteractive && !ambient.value) unlockIfStopped()
+    }
+
+    private fun unlockIfStopped() {
+        if (InputPolicy.unlocksOnLeaving(phase)) app.session.locked.value = false
+    }
+
+    private companion object {
+        /** A swim left paused should not hold the screen on until the battery is empty. */
+        const val PAUSED_SCREEN_ON_MS = 10 * 60_000L
     }
 }

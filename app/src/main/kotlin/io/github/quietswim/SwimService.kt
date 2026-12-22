@@ -160,6 +160,7 @@ class SwimService : LifecycleService() {
             ),
         )
         session.endedElsewhere.value = false
+        session.locked.value = true
         update(SwimState(config, System.currentTimeMillis()), save = true)
         buzz()
         return null
@@ -177,6 +178,7 @@ class SwimService : LifecycleService() {
     private fun resume() {
         val swim = session.swim.value ?: return
         if (swim.phase != Phase.Paused) return
+        session.locked.value = true
         apply(SwimEvent.Resume(System.currentTimeMillis()), save = true)
         buzz()
         goForeground(swim.config.mode, Phase.Active)
@@ -187,7 +189,7 @@ class SwimService : LifecycleService() {
         val swim = session.swim.value ?: return
         if (swim.phase == Phase.Ended) return
         finish()
-        buzz()
+        buzz(FINISH_BUZZ_MS)
         command { startId ->
             attempt("end") { client.endExercise() }
             // The last lengths can arrive with the final update, just after ending.
@@ -208,6 +210,7 @@ class SwimService : LifecycleService() {
             val tracked = client.getCurrentExerciseInfo().exerciseTrackedStatus
             if (tracked == ExerciseTrackedStatus.OWNED_EXERCISE_IN_PROGRESS) {
                 goForeground(saved.config.mode, saved.phase)
+                session.locked.value = true
                 update(saved, save = false)
                 client.setUpdateCallback(callback)
                 return
@@ -307,9 +310,9 @@ class SwimService : LifecycleService() {
     private fun granted(permission: String) =
         ContextCompat.checkSelfPermission(this, permission) == PERMISSION_GRANTED
 
-    private fun buzz() {
+    private fun buzz(ms: Long = 150) {
         getSystemService(Vibrator::class.java)
-            .vibrate(VibrationEffect.createOneShot(150, VibrationEffect.DEFAULT_AMPLITUDE))
+            .vibrate(VibrationEffect.createOneShot(ms, VibrationEffect.DEFAULT_AMPLITUDE))
     }
 
     private fun goForeground(mode: SwimMode, phase: Phase) {
@@ -359,6 +362,8 @@ class SwimService : LifecycleService() {
         private const val TAG = "SwimService"
         private const val CHANNEL = "swim"
         private const val NOTIFICATION_ID = 1
+        /** Long enough to tell apart from the pause and resume buzz without looking. */
+        private const val FINISH_BUZZ_MS = 600L
         private const val SAVE_INTERVAL_MS = 30_000L
         private const val FINAL_UPDATE_TIMEOUT_MS = 5_000L
 

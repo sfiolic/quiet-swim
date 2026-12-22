@@ -61,8 +61,9 @@ open class ScreenshotTest {
     @Test fun pool() = shoot("pool", clock = false) { ActiveScreen(pool, false, 0) { end } }
     @Test fun dimmed() = shoot("dimmed", clock = false) { ActiveScreen(pool, true, 0) { end } }
     @Test fun openWater() = shoot("open-water", clock = false) { ActiveScreen(sea, false, 0) { end } }
+    @Test fun pausedLocked() = shoot("paused-locked", clock = false) { ActiveScreen(pool.reduce(SwimEvent.Pause(end)), false, 0) { end } }
     @Test fun paused() = shoot("paused", clock = false) { PausedScreen(pool.reduce(SwimEvent.Pause(end)), {}, {}) }
-    @Test fun summary() = shoot("summary") { SummaryScreen(finished, false, {}, {}) }
+    @Test fun summary() = shoot("summary") { SummaryScreen(finished, true, false, {}, {}) }
     @Test fun problem() = shoot("problem") { ProblemScreen(SwimSession.ProblemKind.OtherApp, {}, {}) }
 }
 

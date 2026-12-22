@@ -5,19 +5,25 @@ A swim tracker for Wear OS watches, made for the Galaxy Watch 4, that never puts
 <p>
   <img src="app/screenshots/home-44mm.png" width="180" alt="Home screen with Pool swim and Open water buttons">
   <img src="app/screenshots/pool-44mm.png" width="180" alt="Pool swim showing time, lengths, distance and heart rate">
-  <img src="app/screenshots/paused-44mm.png" width="180" alt="Paused swim with Finish and Resume buttons">
+  <img src="app/screenshots/paused-locked-44mm.png" width="180" alt="Paused swim">
   <img src="app/screenshots/summary-44mm.png" width="180" alt="Swim summary">
 </p>
 
 ## How it works
 
-While you swim, the app ignores the touchscreen completely. Water can't press anything, and nothing pops up to tell you the screen is locked.
+Starting a swim locks the touchscreen. Water can't press anything, and nothing pops up to tell you the screen is locked.
 
-| Press | What happens |
+| Button | What happens |
 |---|---|
-| Lower (Back) button while swimming | Pauses, and touch works again |
-| Lower (Back) button while paused | Resumes |
-| Finish, then End | Saves the swim |
+| Press lower while swimming | Pauses |
+| Press lower while paused | Resumes |
+| Hold lower for 1.5 seconds | Finishes and saves the swim |
+| Hold lower again after finishing | Unlocks touch |
+| Press or hold top after pausing or finishing | Unlocks touch, and also does whatever the watch uses that button for |
+
+The top button belongs to the watch, so an app can't take it over or stop its usual action. In the middle of a swim it never unlocks touch. Resuming locks touch again.
+
+This lock is the app's own, not Samsung's Water Lock. Apps have no public way to turn that one on, and it is the one that shows the message.
 
 It buzzes when you start, pause, resume and finish.
 

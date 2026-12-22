@@ -25,7 +25,7 @@ import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
-/** The point of the app: a wet screen does nothing, and the Back button does everything. */
+/** The point of the app: a wet screen does nothing, and the lower button does everything. */
 @RunWith(AndroidJUnit4::class)
 @Config(qualifiers = "w225dp-h225dp-small-notlong-round-watch-xhdpi")
 class SwimControlsTest {
@@ -35,17 +35,21 @@ class SwimControlsTest {
     private val activity get() = compose.activity
     private val app get() = activity.application as QuietSwimApp
     private val now get() = System.currentTimeMillis()
-    private val swimming get() = SwimState(SwimConfig(SwimMode.Pool), now)
-    private val paused get() = swimming.reduce(SwimEvent.Pause(now))
+    private val swimming by lazy { SwimState(SwimConfig(SwimMode.Pool), now) }
+    private val paused by lazy { swimming.reduce(SwimEvent.Pause(now)) }
+    private val ended by lazy { swimming.reduce(SwimEvent.End(now)) }
 
     @Before
     fun settle() {
-        // Back presses soon after launch would otherwise fall inside the debounce window.
+        // Presses soon after launch would otherwise fall inside the debounce window.
         shadowOf(activity.mainLooper).idleFor(Duration.ofSeconds(5))
     }
 
-    private fun show(swim: SwimState?) {
-        compose.runOnUiThread { app.session.swim.value = swim }
+    private fun show(swim: SwimState?, locked: Boolean = true) {
+        compose.runOnUiThread {
+            app.session.locked.value = locked
+            app.session.swim.value = swim
+        }
         compose.waitForIdle()
     }
 
@@ -55,33 +59,47 @@ class SwimControlsTest {
         return compose.runOnUiThread { activity.dispatchTouchEvent(event) }.also { event.recycle() }
     }
 
-    private fun pressBack() = compose.runOnUiThread {
-        activity.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_BACK))
-        activity.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_BACK))
-    }
-
-    private fun nextCommand() = shadowOf(app).nextStartedService?.action
-
-    @Test
-    fun `touching everywhere while swimming does nothing`() {
-        show(swimming)
+    private fun touchEverywhere() {
         for (x in 0..450 step 30) for (y in 0..450 step 30) {
             assertTrue(touch(MotionEvent.ACTION_DOWN, x.toFloat(), y.toFloat()))
             assertTrue(touch(MotionEvent.ACTION_UP, x.toFloat(), y.toFloat()))
         }
-        assertNull(nextCommand())
+    }
+
+    private fun advance(ms: Long) = shadowOf(activity.mainLooper).idleFor(Duration.ofMillis(ms))
+
+    private fun lowerButton(heldMs: Long) {
+        compose.runOnUiThread { activity.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_BACK)) }
+        advance(heldMs)
+        compose.runOnUiThread { activity.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_BACK)) }
+        compose.waitForIdle()
+    }
+
+    private fun press() = lowerButton(heldMs = 100)
+    private fun hold() = lowerButton(heldMs = 1_600)
+
+    private fun nextCommand() = shadowOf(app).nextStartedService?.action
+
+    @Test
+    fun `touching everywhere while locked does nothing`() {
+        for (swim in listOf(swimming, paused, ended)) {
+            show(swim)
+            touchEverywhere()
+            assertNull(nextCommand())
+            assertEquals(swim, app.session.swim.value)
+        }
         assertFalse(activity.isFinishing)
     }
 
     @Test
-    fun `back pauses a swim and resumes a paused one`() {
+    fun `press pauses a swim and resumes a paused one`() {
         show(swimming)
-        pressBack()
+        press()
         assertEquals(SwimService.ACTION_PAUSE, nextCommand())
 
         show(paused)
-        shadowOf(activity.mainLooper).idleFor(Duration.ofSeconds(1))
-        pressBack()
+        advance(1_000)
+        press()
         assertEquals(SwimService.ACTION_RESUME, nextCommand())
         assertFalse(activity.isFinishing)
     }
@@ -89,16 +107,60 @@ class SwimControlsTest {
     @Test
     fun `a double press only pauses`() {
         show(swimming)
-        pressBack()
+        press()
         assertEquals(SwimService.ACTION_PAUSE, nextCommand())
         show(paused)
-        pressBack()
+        press()
         assertNull(nextCommand())
     }
 
     @Test
-    fun `touch works again once paused, and ending takes two taps`() {
+    fun `hold finishes, once, without pausing or resuming first`() {
+        for (swim in listOf(swimming, paused)) {
+            show(swim)
+            hold()
+            assertEquals(SwimService.ACTION_END, nextCommand())
+            assertNull(nextCommand())
+        }
+    }
+
+    @Test
+    fun `holding for under a second is still a press`() {
+        show(swimming)
+        lowerButton(heldMs = 900)
+        assertEquals(SwimService.ACTION_PAUSE, nextCommand())
+    }
+
+    @Test
+    fun `after finishing, hold unlocks and then a press closes the summary`() {
+        show(ended)
+        press()
+        assertTrue(app.session.locked.value)
+        hold()
+        assertFalse(app.session.locked.value)
+        assertEquals(ended, app.session.swim.value)
+        press()
+        assertNull(app.session.swim.value)
+        assertFalse(activity.isFinishing)
+    }
+
+    @Test
+    fun `top button unlocks a stopped swim but not one in progress`() {
+        fun leave() = compose.runOnUiThread { activity.onWindowFocusChanged(false) }
+        show(swimming)
+        leave()
+        assertTrue(app.session.locked.value)
         show(paused)
+        leave()
+        assertFalse(app.session.locked.value)
+        show(ended)
+        leave()
+        assertFalse(app.session.locked.value)
+    }
+
+    @Test
+    fun `an unlocked pause can be finished by touch, in two taps`() {
+        show(paused, locked = false)
         compose.onNodeWithText("Finish").performClick()
         assertNull(nextCommand())
         compose.onNodeWithText("End").performClick()
@@ -106,12 +168,18 @@ class SwimControlsTest {
     }
 
     @Test
-    fun `screen stays on only while swimming`() {
+    fun `screen stays on until the swim ends, or ten minutes into a pause`() {
         fun keptOn() = activity.window.attributes.flags and WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON != 0
         assertFalse(keptOn())
         show(swimming)
         assertTrue(keptOn())
         show(paused)
+        assertTrue(keptOn())
+        advance(11 * 60_000)
+        assertFalse(keptOn())
+        show(swimming)
+        assertTrue(keptOn())
+        show(ended)
         assertFalse(keptOn())
     }
 }

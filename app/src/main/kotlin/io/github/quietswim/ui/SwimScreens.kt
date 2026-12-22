@@ -32,6 +32,7 @@ import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text
 import io.github.quietswim.R
 import io.github.quietswim.core.Format
+import io.github.quietswim.core.Phase
 import io.github.quietswim.core.SwimMode
 import io.github.quietswim.core.SwimState
 import kotlinx.coroutines.delay
@@ -39,6 +40,7 @@ import kotlinx.coroutines.delay
 /** Digits all take the same width, so the clock does not wobble as it counts. */
 private val TextStyle.steady get() = copy(fontFeatureSettings = "tnum")
 
+/** The swim in progress, running or paused. Everything on it is controlled with the button. */
 @Composable
 fun ActiveScreen(
     swim: SwimState,
@@ -47,9 +49,9 @@ fun ActiveScreen(
     now: () -> Long = System::currentTimeMillis,
 ) {
     var nowMs by remember { mutableLongStateOf(now()) }
-    LaunchedEffect(ambient, ambientTick) {
+    LaunchedEffect(ambient, ambientTick, swim.phase) {
         nowMs = now()
-        while (!ambient) {
+        while (!ambient && swim.phase == Phase.Active) {
             delay(1_000 - nowMs % 1_000)
             nowMs = now()
         }
@@ -87,9 +89,15 @@ fun ActiveScreen(
                 color = main,
             )
             Text(
-                text = stringResource(if (inPool) R.string.lengths else R.string.distance),
+                text = stringResource(
+                    when {
+                        swim.phase == Phase.Paused -> R.string.paused
+                        inPool -> R.string.lengths
+                        else -> R.string.distance
+                    },
+                ),
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = if (swim.phase == Phase.Paused) accent else MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -113,6 +121,7 @@ fun ActiveScreen(
 private fun Centered(label: Int) =
     Text(stringResource(label), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
 
+/** Shown when touch was unlocked during a pause, so the swim can also be ended without the button. */
 @Composable
 fun PausedScreen(swim: SwimState, onResume: () -> Unit, onEnd: () -> Unit) {
     // Two taps in different places, so that a drop of water cannot end the swim by itself.
@@ -166,6 +175,7 @@ fun PausedScreen(swim: SwimState, onResume: () -> Unit, onEnd: () -> Unit) {
 @Composable
 fun SummaryScreen(
     swim: SwimState,
+    locked: Boolean,
     endedElsewhere: Boolean,
     onDone: () -> Unit,
     onDelete: () -> Unit,
@@ -176,6 +186,7 @@ fun SummaryScreen(
 
     ListScreen {
         item { ListHeader { Text(Format.distance(swim.distanceMeters, unit)) } }
+        if (locked) item { Note(stringResource(R.string.touch_locked)) }
         if (endedElsewhere) item { Note(stringResource(R.string.ended_elsewhere)) }
         item { Stat(stringResource(R.string.time), Format.duration(activeMs)) }
         if (swim.config.mode == SwimMode.Pool) item { Stat(stringResource(R.string.total_lengths), swim.lengths.toString()) }

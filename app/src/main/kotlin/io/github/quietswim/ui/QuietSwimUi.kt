@@ -1,5 +1,6 @@
 package io.github.quietswim.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.Color
@@ -40,15 +41,18 @@ fun QuietSwimUi(
     val swim by session.swim.collectAsStateWithLifecycle()
     val starting by session.starting.collectAsStateWithLifecycle()
     val problem by session.problem.collectAsStateWithLifecycle()
+    val locked by session.locked.collectAsStateWithLifecycle()
     val endedElsewhere by session.endedElsewhere.collectAsStateWithLifecycle()
 
     val current = swim
     val trouble = problem
     // The time of day would crowd the swim's own numbers.
     val swimming = current != null && current.phase != Phase.Ended
+    BackHandler(enabled = current?.phase == Phase.Ended) { session.swim.value = null }
     AppScaffold(timeText = { if (!swimming) TimeText() }) {
         when {
-            current?.phase == Phase.Active -> ActiveScreen(current, ambient, ambientTick)
+            current?.phase == Phase.Active || (current?.phase == Phase.Paused && locked) ->
+                ActiveScreen(current, ambient, ambientTick)
 
             current?.phase == Phase.Paused -> PausedScreen(
                 swim = current,
@@ -58,6 +62,7 @@ fun QuietSwimUi(
 
             current != null -> SummaryScreen(
                 swim = current,
+                locked = locked,
                 endedElsewhere = endedElsewhere,
                 onDone = { session.swim.value = null },
                 onDelete = {
@@ -114,6 +119,7 @@ private fun Menus(app: QuietSwimApp, onStart: (SwimConfig) -> Unit) {
             app.history.all().find { it.startedAtMs == id }?.let { swim ->
                 SummaryScreen(
                     swim = swim,
+                    locked = false,
                     endedElsewhere = false,
                     onDone = { nav.popBackStack() },
                     onDelete = {

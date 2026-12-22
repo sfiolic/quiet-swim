@@ -8,7 +8,7 @@
     <string name="keep_screen_on">Keep screen on</string>
     <string name="history">Past swims</string>
     <string name="history_empty">No swims yet</string>
-    <string name="controls_hint">Lower button pauses</string>
+    <string name="controls_hint">Lower button: press to pause or resume, hold to finish</string>
 
     <string name="starting">Starting…</string>
     <string name="lengths">lengths</string>
@@ -23,6 +23,7 @@
     <string name="end_swim">End</string>
     <string name="keep_swimming">Go back</string>
 
+    <string name="touch_locked">Touch locked</string>
     <string name="ended_elsewhere">Another workout app took over, so this swim ended early.</string>
     <string name="time">Time</string>
     <string name="total_lengths">Lengths</string>
