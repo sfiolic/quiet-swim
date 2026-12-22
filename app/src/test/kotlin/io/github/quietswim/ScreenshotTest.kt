@@ -1,0 +1,75 @@
+package io.github.quietswim
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onRoot
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.wear.compose.material3.AppScaffold
+import androidx.wear.compose.material3.TimeText
+import com.github.takahirom.roborazzi.captureRoboImage
+import io.github.quietswim.core.*
+import io.github.quietswim.ui.*
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/** Draws each screen as it looks on a round watch. Run `./gradlew recordRoborazziDebug`. */
+@RunWith(AndroidJUnit4::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(qualifiers = LARGE)
+open class ScreenshotTest {
+    @get:Rule
+    val compose = createComposeRule()
+
+    protected open val size = "44mm"
+
+    private val start = 1_750_000_000_000L
+    private val end = start + 1_905_000
+    private val pool = SwimState(SwimConfig(SwimMode.Pool), start).reduce(
+        SwimEvent.Readings(
+            lengths = List(42) { LengthSample(1, start + (it + 1) * 45_000L) },
+            strokes = 756,
+            heartRates = listOf(118, 141, 156, 138),
+            caloriesTotal = 312.0,
+        ),
+    )
+    private val sea = SwimState(SwimConfig(SwimMode.OpenWater), start).reduce(
+        SwimEvent.Readings(distanceTotalMeters = 1248.0, heartRates = listOf(134)),
+    )
+    private val finished = pool.reduce(SwimEvent.End(end))
+
+    private fun shoot(name: String, clock: Boolean = true, content: @Composable () -> Unit) {
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            QuietSwimTheme {
+                Box(Modifier.clip(CircleShape).background(Color.Black)) { AppScaffold(timeText = { if (clock) TimeText() }) { content() } }
+            }
+        }
+        compose.mainClock.advanceTimeBy(500)
+        compose.onRoot().captureRoboImage("screenshots/$name-$size.png")
+    }
+
+    @Test fun home() = shoot("home") { HomeScreen(PoolLength.Default, true, {}, {}, {}, {}, {}) }
+    @Test fun pool() = shoot("pool", clock = false) { ActiveScreen(pool, false, 0) { end } }
+    @Test fun dimmed() = shoot("dimmed", clock = false) { ActiveScreen(pool, true, 0) { end } }
+    @Test fun openWater() = shoot("open-water", clock = false) { ActiveScreen(sea, false, 0) { end } }
+    @Test fun paused() = shoot("paused", clock = false) { PausedScreen(pool.reduce(SwimEvent.Pause(end)), {}, {}) }
+    @Test fun summary() = shoot("summary") { SummaryScreen(finished, false, {}, {}) }
+    @Test fun problem() = shoot("problem") { ProblemScreen(SwimSession.ProblemKind.OtherApp, {}, {}) }
+}
+
+@Config(qualifiers = SMALL)
+class SmallScreenshotTest : ScreenshotTest() {
+    override val size = "40mm"
+}
+
+private const val LARGE = "w225dp-h225dp-small-notlong-round-watch-xhdpi"
+private const val SMALL = "w192dp-h192dp-small-notlong-round-watch-xhdpi"

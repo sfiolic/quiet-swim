@@ -1,0 +1,60 @@
+# Quiet Swim
+
+A swim tracker for Wear OS watches, made for the Galaxy Watch 4, that never puts a message over your swim.
+
+<p>
+  <img src="app/screenshots/home-44mm.png" width="180" alt="Home screen with Pool swim and Open water buttons">
+  <img src="app/screenshots/pool-44mm.png" width="180" alt="Pool swim showing time, lengths, distance and heart rate">
+  <img src="app/screenshots/paused-44mm.png" width="180" alt="Paused swim with Finish and Resume buttons">
+  <img src="app/screenshots/summary-44mm.png" width="180" alt="Swim summary">
+</p>
+
+## How it works
+
+While you swim, the app ignores the touchscreen completely. Water can't press anything, and nothing pops up to tell you the screen is locked.
+
+| Press | What happens |
+|---|---|
+| Lower (Back) button while swimming | Pauses, and touch works again |
+| Lower (Back) button while paused | Resumes |
+| Finish, then End | Saves the swim |
+
+It buzzes when you start, pause, resume and finish.
+
+It records time, lengths, distance, pace, heart rate, strokes, calories and the time for each length. Open water swims use GPS instead of counting lengths. Swims are stored only on the watch.
+
+## Put it on your watch
+
+1. Install [Android Studio](https://developer.android.com/studio) and open this folder in it.
+2. On the watch, open **Settings > About watch > Software information** and tap **Software version** until it says developer mode is on.
+3. In **Settings > Developer options**, turn on **ADB debugging** and **Wireless debugging**. The watch and computer need to be on the same Wi-Fi.
+4. In Android Studio, open **Device Manager > Pair Devices Using Wi-Fi** and pair with the code shown under **Wireless debugging > Pair new device** on the watch.
+5. Pick the watch in the device list and press **Run**.
+
+## Before your first swim
+
+- **Allow the permissions it asks for.** Physical activity is needed to track at all, sensors are for heart rate, and location is only for open water.
+- **Turn off automatic swim detection in Samsung Health**, if it is on. Only one app can track a workout at a time, and Samsung Health may otherwise take over and show its own Water Lock message.
+- **Check the Back button's setting.** If the watch is set to open recent apps with the lower button, the app never sees the press. Look under **Settings > Advanced features > Customize buttons**.
+- **Try it for a couple of lengths first.** Compare the count with your own.
+
+## Limits
+
+- An app can only ignore touches on its own screen. If a swipe opens one of the watch's own panels, the swim keeps recording, and pressing Home and reopening Quiet Swim brings it back.
+- Swims don't appear in Samsung Health.
+- Keeping the screen on uses more battery. You can turn that off on the home screen, and the watch will dim as usual.
+
+## Development
+
+```bash
+./gradlew :core:test :app:testDebugUnitTest :app:lintDebug
+```
+
+```bash
+./gradlew :app:recordRoborazziDebug
+```
+
+The second command redraws the pictures in `app/screenshots`.
+
+- `core` holds the swim logic: the clock, lengths and splits, what each button does, and saved swims. It has no Android code.
+- `app` holds the screens, and `SwimService`, which records through Health Services.

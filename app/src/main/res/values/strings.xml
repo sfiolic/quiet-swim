@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Quiet Swim</string>
+
+    <string name="start_pool">Pool swim</string>
+    <string name="start_open_water">Open water</string>
+    <string name="pool_length">Pool length</string>
+    <string name="keep_screen_on">Keep screen on</string>
+    <string name="history">Past swims</string>
+    <string name="history_empty">No swims yet</string>
+    <string name="controls_hint">Lower button pauses</string>
+
+    <string name="starting">Starting…</string>
+    <string name="lengths">lengths</string>
+    <string name="distance">distance</string>
+    <string name="per_100">%1$s /100 %2$s</string>
+    <string name="bpm">%1$d bpm</string>
+
+    <string name="paused">Paused</string>
+    <string name="resume">Resume</string>
+    <string name="finish">Finish</string>
+    <string name="confirm_finish">End this swim?</string>
+    <string name="end_swim">End</string>
+    <string name="keep_swimming">Go back</string>
+
+    <string name="ended_elsewhere">Another workout app took over, so this swim ended early.</string>
+    <string name="time">Time</string>
+    <string name="total_lengths">Lengths</string>
+    <string name="average_pace">Pace /100 %1$s</string>
+    <string name="fastest_length">Fastest length</string>
+    <string name="average_bpm">Average bpm</string>
+    <string name="highest_bpm">Highest bpm</string>
+    <string name="strokes">Strokes</string>
+    <string name="calories">Calories</string>
+    <string name="done">Done</string>
+    <string name="delete">Delete</string>
+    <string name="delete_confirm">Tap again to delete</string>
+
+    <string name="problem_permission">Quiet Swim can\'t track without these permissions. Turn them on in Settings, Apps, Quiet Swim.</string>
+    <string name="problem_unsupported">This watch can\'t track this kind of swim.</string>
+    <string name="problem_other_app">Another app is tracking a workout. Starting here will end it.</string>
+    <string name="problem_failed">The swim couldn\'t start. Try again.</string>
+    <string name="start_anyway">Start anyway</string>
+    <string name="ok">OK</string>
+
+    <string name="channel_name">Swim in progress</string>
+    <string name="notification_active">Swimming</string>
+    <string name="notification_paused">Swim paused</string>
+</resources>
