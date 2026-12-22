@@ -4,7 +4,7 @@ A swim tracker for Wear OS watches, made for the Galaxy Watch 4, that never puts
 
 <p>
   <img src="app/screenshots/home-44mm.png" width="180" alt="Home screen with Pool swim and Open water buttons">
-  <img src="app/screenshots/pool-44mm.png" width="180" alt="Pool swim showing time, lengths, distance and heart rate">
+  <img src="app/screenshots/pool-44mm.png" width="180" alt="Swim in progress showing time, distance and heart rate">
   <img src="app/screenshots/paused-locked-44mm.png" width="180" alt="Paused swim">
   <img src="app/screenshots/summary-44mm.png" width="180" alt="Swim summary">
 </p>
@@ -26,6 +26,8 @@ The top button belongs to the watch, so an app can't take it over or stop its us
 This lock is the app's own, not Samsung's Water Lock. Apps have no public way to turn that one on, and it is the one that shows the message.
 
 It buzzes when you start, pause, resume and finish.
+
+While you swim, the screen shows only time, total distance and heart rate. The rest is in the summary afterwards.
 
 It records time, lengths, distance, pace, heart rate, strokes, calories and the time for each length. Open water swims use GPS instead of counting lengths. If the watch doesn't count pool lengths, the app works them out from the distance. Swims are stored only on the watch.
 

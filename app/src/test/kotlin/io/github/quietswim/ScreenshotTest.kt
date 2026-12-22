@@ -59,6 +59,13 @@ open class ScreenshotTest {
 
     @Test fun home() = shoot("home") { HomeScreen(PoolLength.Default, true, {}, {}, {}, {}, {}) }
     @Test fun pool() = shoot("pool", clock = false) { ActiveScreen(pool, false, 0) { end } }
+    @Test fun longest() = shoot("longest", clock = false) {
+        val far = sea.reduce(SwimEvent.Readings(distanceTotalMeters = 12_480.0, heartRates = listOf(188)))
+        ActiveScreen(far, false, 0) { start + 4 * 3_600_000L }
+    }
+    @Test fun starting() = shoot("just-started", clock = false) {
+        ActiveScreen(SwimState(SwimConfig(SwimMode.Pool), start), false, 0) { start + 4_000 }
+    }
     @Test fun dimmed() = shoot("dimmed", clock = false) { ActiveScreen(pool, true, 0) { end } }
     @Test fun openWater() = shoot("open-water", clock = false) { ActiveScreen(sea, false, 0) { end } }
     @Test fun pausedLocked() = shoot("paused-locked", clock = false) { ActiveScreen(pool.reduce(SwimEvent.Pause(end)), false, 0) { end } }

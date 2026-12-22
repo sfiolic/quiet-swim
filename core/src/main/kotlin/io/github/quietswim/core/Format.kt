@@ -22,7 +22,10 @@ object Format {
     }
 
     fun distance(meters: Double, unit: DistanceUnit): String =
-        "${(meters / unit.meters).roundToInt()} ${unit.symbol}"
+        "${distanceNumber(meters, unit)} ${unit.symbol}"
+
+    fun distanceNumber(meters: Double, unit: DistanceUnit): String =
+        (meters / unit.meters).roundToInt().toString()
 
     /** Time per 100 m or 100 yd; null until there is enough distance to be meaningful. */
     fun pacePer100(activeMs: Long, meters: Double, unit: DistanceUnit): String? {

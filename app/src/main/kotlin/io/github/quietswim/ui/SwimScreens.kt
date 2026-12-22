@@ -19,9 +19,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.wear.compose.material3.Button
@@ -59,14 +63,11 @@ fun ActiveScreen(
 
     val activeMs = swim.activeMsAt(nowMs)
     val unit = swim.config.unit
-    val distance = Format.distance(swim.distanceMeters, unit)
-    val inPool = swim.config.mode == SwimMode.Pool
     val accent = if (ambient) Color.LightGray else MaterialTheme.colorScheme.primary
     val main = if (ambient) Color.LightGray else Color.White
-
+    val weight = if (ambient) FontWeight.Light else FontWeight.SemiBold
     // The 40 mm watch has about 15% less room than the 44 mm one.
     val small = LocalConfiguration.current.screenHeightDp < 210
-    val bigDigits = if (small) 52.sp else 64.sp
 
     Column(
         modifier = Modifier.fillMaxSize().background(Color.Black).padding(vertical = if (small) 10.dp else 16.dp),
@@ -79,43 +80,41 @@ fun ActiveScreen(
             color = accent,
         )
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(
-                text = if (inPool) swim.lengths.toString() else distance,
-                style = TextStyle(
-                    fontSize = if (inPool) bigDigits else 40.sp,
-                    lineHeight = if (inPool) bigDigits else 46.sp,
-                    fontWeight = if (ambient) FontWeight.Light else FontWeight.SemiBold,
-                ).steady,
+            Reading(
+                number = Format.distanceNumber(swim.distanceMeters, unit),
+                unit = unit.symbol,
+                size = if (small) 54.sp else 64.sp,
+                weight = weight,
                 color = main,
             )
+            // Always takes up its line, so that nothing moves when the swim is paused.
             Text(
-                text = stringResource(
-                    when {
-                        swim.phase == Phase.Paused -> R.string.paused
-                        inPool -> R.string.lengths
-                        else -> R.string.distance
-                    },
-                ),
-                style = MaterialTheme.typography.bodyMedium,
-                color = if (swim.phase == Phase.Paused) accent else MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            val pace = Format.pacePer100(activeMs, swim.distanceMeters, unit)
-                ?.let { stringResource(R.string.per_100, it, unit.symbol) }
-            Text(
-                text = (if (inPool) distance else pace).orEmpty(),
-                style = MaterialTheme.typography.titleLarge.steady,
-                color = main,
-            )
-            Text(
-                text = swim.heartRate?.let { stringResource(R.string.bpm, it) }.orEmpty(),
-                style = MaterialTheme.typography.titleMedium.steady,
+                text = if (swim.phase == Phase.Paused) stringResource(R.string.paused) else "",
+                style = MaterialTheme.typography.titleMedium,
                 color = accent,
             )
         }
+        Reading(
+            number = swim.heartRate?.toString() ?: "--",
+            unit = stringResource(R.string.bpm),
+            size = if (small) 40.sp else 46.sp,
+            weight = weight,
+            color = accent,
+        )
     }
 }
+
+/** A big number with its unit beside it in smaller type. */
+@Composable
+private fun Reading(number: String, unit: String, size: TextUnit, weight: FontWeight, color: Color) = Text(
+    text = buildAnnotatedString {
+        append(number)
+        withStyle(SpanStyle(fontSize = size * 0.42f, fontWeight = FontWeight.Normal)) { append(" $unit") }
+    },
+    style = TextStyle(fontSize = size, lineHeight = size, fontWeight = weight).steady,
+    color = color,
+    maxLines = 1,
+)
 
 @Composable
 private fun Centered(label: Int) =

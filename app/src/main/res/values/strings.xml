@@ -11,10 +11,7 @@
     <string name="controls_hint">Lower button: press to pause or resume, hold to finish</string>
 
     <string name="starting">Starting…</string>
-    <string name="lengths">lengths</string>
-    <string name="distance">distance</string>
-    <string name="per_100">%1$s /100 %2$s</string>
-    <string name="bpm">%1$d bpm</string>
+    <string name="bpm">bpm</string>
 
     <string name="paused">Paused</string>
     <string name="resume">Resume</string>
